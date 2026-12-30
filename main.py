@@ -37,18 +37,37 @@ MAX_CHARACTERS = 280
 OUTPUT_PATH = Path("/output/entry.txt")
 
 
+def validate_entry(entry: str) -> None:
+    """Check the entry against the brief before anything is written.
+
+    The brief asks for a single sentence of at most 280 characters of
+    UTF-8 text. Three things can go wrong, and each is checked here in
+    one place so main() never writes a bad entry by accident:
+
+    1. An empty entry would produce an empty output file, which is a
+       silent failure rather than an excuse from the bus.
+    2. An entry longer than MAX_CHARACTERS breaks the stated cap, so it
+       is rejected with its actual length in the message to make the
+       overrun obvious instead of truncating the sentence quietly --
+       truncating would change the approved wording, which must reach
+       the output exactly as written.
+    3. Encoding to UTF-8 confirms the text is valid UTF-8 before it is
+       written; the character count above is the governing measure for
+       the cap, and this encode is the validity check the brief's
+       "characters of UTF-8 text" phrasing calls for.
+    """
+    if not entry:
+        raise ValueError("ENTRY must not be empty")
+    if len(entry) > MAX_CHARACTERS:
+        raise ValueError(
+            f"ENTRY is {len(entry)} characters, over the {MAX_CHARACTERS}-character limit"
+        )
+    entry.encode("utf-8")
+
+
 def main() -> None:
     """Validate the entry and write it exactly to /output/entry.txt."""
-    if not ENTRY:
-        raise ValueError("ENTRY must not be empty")
-    if len(ENTRY) > MAX_CHARACTERS:
-        raise ValueError(
-            f"ENTRY is {len(ENTRY)} characters, over the {MAX_CHARACTERS}-character limit"
-        )
-    # The brief caps the entry at 280 characters of UTF-8 text; the
-    # character count above is the governing measure, and encoding here
-    # confirms the sentence is valid UTF-8 before it is written out.
-    ENTRY.encode("utf-8")
+    validate_entry(ENTRY)
 
     OUTPUT_PATH.parent.mkdir(parents=True, exist_ok=True)
     OUTPUT_PATH.write_text(ENTRY, encoding="utf-8")
